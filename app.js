@@ -233,7 +233,10 @@ async function addFiles(files, fromCamera) {
   if (failed) sayFailed();
   const elsewhere = days.filter((d) => d !== today());
   if (elsewhere.length && !failed) {
-    say(days.length > 1 ? "Fotky jsou uložené u dnů, kdy byly vyfocené."
+    say(days.length > 1 ? `Některé fotky jsou z jiných dnů. Najdete je v Moje dny: ${elsewhere.map((d) => {
+        const k = keyDate(d), n = added.filter((a) => a.p.day === d).length;
+        return `${k.getDate()}. ${MESICE_2[k.getMonth()]} (${count(n, "fotka", "fotky", "fotek")})`;
+      }).join(", ")}.`
       : `${added.length === 1 ? "Fotka je uložená" : "Fotky jsou uložené"} u dne, kdy ${added.length === 1 ? "byla vyfocená" : "byly vyfocené"}: ${longDate(keyDate(days[0]))}.`, { label: "Rozumím" });
   }
   setTimeout(() => document.querySelector(`[data-photo="${added[0].p.id}"]`)?.scrollIntoView({ block: "nearest" }), 60);
@@ -264,8 +267,21 @@ function prepareCard(key) {
   mine.job.catch(() => { if (card === mine) card.sig = ""; });
   return mine.job;
 }
-// Kolik fotek v které řadě. Obrázek tak zůstane krátký, i když je fotek hodně.
-const ROWS = [[], [1], [2], [1, 2], [2, 2], [2, 3], [3, 3], [2, 2, 3], [2, 3, 3], [3, 3, 3]];
+// Rozdělí fotky do řad přes celou šířku tak, aby se žádná neořízla. Hledá řady co nejblíž výšce `ideal`.
+function photoRows(list, W, gap, ideal) {
+  const best = [{ cost: 0 }];
+  for (let end = 1; end <= list.length; end++) {
+    let ratio = 0;
+    for (let from = end - 1; from >= 0; from--) {
+      ratio += list[from].w / list[from].h;
+      const h = (W - gap * (end - from - 1)) / ratio, cost = best[from].cost + (h - ideal) ** 2;
+      if (!best[end] || cost < best[end].cost) best[end] = { cost, from, h };
+    }
+  }
+  const rows = [];
+  for (let end = list.length; end; end = best[end].from) rows.unshift({ items: list.slice(best[end].from, end), h: best[end].h });
+  return rows;
+}
 async function drawMap(list, W, H, zoom) {
   const m = mapLayout(list, W / zoom, H / zoom);
   if (!m) return null;
@@ -290,12 +306,17 @@ async function drawMap(list, W, H, zoom) {
 }
 async function drawCard(key, list) {
   await Promise.all([document.fonts.load("700 50px Text", "aě"), document.fonts.load("500 50px Text", "aě")]);
-  const W = 1080, G = 10, shownPhotos = list.slice(0, 9), rows = ROWS[shownPhotos.length];
-  const [map, ...imgs] = await Promise.all([drawMap(list, W, 440, 1.5), ...shownPhotos.map((p) => loadImage(url(p)))]);
+  const W = 1080, G = 10;
+  const [map, ...imgs] = await Promise.all([drawMap(list, W, 440, 1.5), ...list.map((p) => loadImage(url(p)))]);
   const place = placeText(list), date = `${longDate(keyDate(key))} ${key.slice(0, 4)}`;
   const mapH = map ? map.height : 0, textH = place ? 190 : 110;
-  const one = imgs.length === 1 && W * Math.min(1.2, Math.max(0.56, imgs[0].naturalHeight / imgs[0].naturalWidth));
-  const area = one || [0, 640, 900, 1020][rows.length], rowH = (area - G * (rows.length - 1)) / rows.length;
+  // Čím víc fotek, tím menší řady, aby obrázek nebyl nekonečný. Vejdou se ale všechny.
+  const limit = Math.min(1900, 1150 + 40 * Math.max(0, list.length - 6)), items = imgs.map((im) => ({ im, w: im.naturalWidth, h: im.naturalHeight }));
+  let rows, area, ideal = 640;
+  do {
+    rows = photoRows(items, W, G, ideal).map((r) => ({ ...r, h: Math.min(r.h, limit) }));
+    area = rows.reduce((sum, r) => sum + r.h, G * (rows.length - 1));
+  } while (area > limit && (ideal -= 20) > 60);
   const c = document.createElement("canvas"); c.width = W; c.height = Math.round(mapH + textH + area);
   const x = c.getContext("2d");
   x.fillStyle = "#fff"; x.fillRect(0, 0, W, c.height);
@@ -307,19 +328,13 @@ async function drawCard(key, list) {
   x.fillStyle = "#16202b";
   if (place) line(place, 700, 84, mapH + 95);
   line(date, 500, 44, mapH + textH - 36);
-  let i = 0;
-  rows.forEach((n, row) => {
-    const bw = (W - G * (n - 1)) / n, by = mapH + textH + row * (rowH + G);
-    for (let col = 0; col < n; col++, i++) {
-      const im = imgs[i], bx = col * (bw + G), k = Math.max(bw / im.naturalWidth, rowH / im.naturalHeight), sw = bw / k, sh = rowH / k;
-      // U fotek na výšku se ořízne víc zespodu, ať zůstanou vidět obličeje.
-      x.drawImage(im, (im.naturalWidth - sw) / 2, (im.naturalHeight - sh) * 0.35, sw, sh, bx, by, bw, rowH);
-      if (i === 8 && list.length > 9) {
-        x.fillStyle = "rgb(22 32 43 / .65)"; x.fillRect(bx, by, bw, rowH);
-        x.fillStyle = "#fff"; x.font = "700 110px Text"; x.textAlign = "center"; x.fillText(`+${list.length - 8}`, bx + bw / 2, by + rowH / 2 + 38);
-      }
-    }
-  });
+  let y = mapH + textH;
+  for (const r of rows) {
+    const widths = r.items.map((i) => (i.w / i.h) * r.h);
+    let bx = (W - widths.reduce((a, b) => a + b, G * (widths.length - 1))) / 2;
+    r.items.forEach((i, n) => { x.drawImage(i.im, bx, y, widths[n], r.h); bx += widths[n] + G; });
+    y += r.h + G;
+  }
   return toJpeg(c, 0.88);
 }
 async function sendDay(key) {
@@ -378,7 +393,10 @@ function dayView(key) {
     <p class="date ${isRed(d) ? "red" : ""}">${longDate(d)}</p>
     ${single ? edit(list, "Opravit místo") : names.map((n) => edit(list.filter((p) => p.place?.full === n), `<span>${esc(n)}</span><u>Opravit</u>`)).join("")}
     ${missing.length ? edit(missing, place ? "Napsat místo u ostatních fotek" : "Napsat, kde to bylo") : ""}</section>
-    <div class="grid ${list.length % 2 ? "odd" : ""}">${list.map((p) => `<button class="open" data-photo="${p.id}" data-go="fotka/${p.id}" aria-label="Zvětšit fotku"><img src="${url(p)}" alt=""></button>`).join("")}</div>`;
+    <div class="grid">${photoRows(list, Math.min(innerWidth, 560) - 32, 10, 180).map((r) => {
+      const ratio = r.items.reduce((sum, p) => sum + p.w / p.h, 0);
+      return `<div style="max-width:${Math.round(420 * ratio)}px">${r.items.map((p) => `<button class="open" style="flex:${p.w / p.h} 1 0;aspect-ratio:${p.w}/${p.h}" data-photo="${p.id}" data-go="fotka/${p.id}" aria-label="Zvětšit fotku"><img src="${url(p)}" alt=""></button>`).join("")}</div>`;
+    }).join("")}</div>`;
 }
 
 // Souhrn měsíce: kde všude byla a kolik dní.
