@@ -1,0 +1,135 @@
+@font-face { font-family: Cislice; src: url(fonts/cislice.woff2) format("woff2"); font-display: block; }
+@font-face { font-family: Text; font-weight: 400 800; src: url(fonts/text.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: Text; font-weight: 400 800; src: url(fonts/text-ext.woff2) format("woff2"); font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+20A0-20AB; }
+
+:root {
+  --green: #1e5b45; --blue: #234a84; --paper: #fff; --ink: #16202b;
+  --red: #c4201d; --yellow: #ffc72e; --edge: #c9d3da;
+  --board: var(--green);
+  font-size: 137.5%; /* 22px, a zároveň respektuje písmo nastavené v telefonu */
+}
+* { box-sizing: border-box; }
+html { background: var(--board); }
+html[data-place="days"] { --board: var(--blue); }
+body {
+  margin: 0; min-height: 100dvh; display: flex; flex-direction: column;
+  background: var(--board); color: var(--ink);
+  font: 500 1rem/1.35 Text, system-ui, sans-serif; -webkit-text-size-adjust: 100%;
+}
+[hidden] { display: none !important; }
+h1, h2, p, figure { margin: 0; }
+button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+button:focus-visible { outline: 4px solid var(--ink); outline-offset: -8px; }
+main:focus { outline: 0; }
+svg { width: 1.45em; height: 1.45em; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Nahoře: kde jsem */
+#top { position: sticky; top: 0; z-index: 2; background: var(--ink); padding: env(safe-area-inset-top) 0 0; }
+.tabs { display: flex; gap: 6px; padding: 8px 8px 0; }
+.tabs button {
+  flex: 1; min-height: 62px; border-radius: 14px 14px 0 0; font-weight: 700; font-size: 1.1rem;
+  background: #fff; color: var(--ink); margin-bottom: 8px; border-radius: 14px;
+}
+.tabs button[aria-current] { background: var(--board); color: #fff; margin-bottom: 0; border-radius: 14px 14px 0 0; padding-bottom: 8px; }
+.back { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 70px; padding: 0 18px; background: #fff; font-weight: 700; font-size: 1.1rem; text-align: left; }
+
+main { flex: 1; width: 100%; max-width: 560px; margin: 0 auto; padding: 18px 16px 32px; }
+
+/* List trhacího kalendáře */
+.leaf { background: var(--paper); text-align: center; padding: 0 14px 14px; border-radius: 5px 5px 4px 4px;
+  box-shadow: 0 4px 0 -1px #dfe6ea, 0 5px 0 -1px #93a3ad, 0 9px 0 -2px #dfe6ea, 0 10px 0 -2px #93a3ad; margin-bottom: 30px; }
+.leaf::before { content: ""; display: block; height: 20px; margin: 0 -14px 10px; background: var(--ink); border-radius: 5px 5px 0 0;
+  border-bottom: 5px solid var(--red); }
+.leaf .weekday { font-size: 1.5rem; font-weight: 700; line-height: 1.1; }
+.leaf .number { font: 400 min(8.200rem, 40vw)/.82 Cislice, serif; padding-bottom: .16em; margin: 6px 0 0; }
+.leaf .month { font-size: 1.35rem; font-weight: 700; line-height: 1.15; }
+.leaf .name { margin-top: 6px; }
+.leaf h1 { font-size: 1rem; }
+.red .number, .red .weekday, .leaf .holiday { color: var(--red); }
+.leaf .holiday { font-weight: 700; margin-top: 6px; }
+
+.empty { color: #fff; font-size: 1.15rem; text-align: center; text-wrap: balance; }
+
+/* Fotky */
+.photo { display: block; width: 100%; padding: 0; background: #fff; text-align: left; border-radius: 4px; overflow: hidden; margin-bottom: 20px; }
+.photo img { display: block; width: 100%; height: auto; background: var(--edge); }
+.photo .open { display: block; width: 100%; padding: 0; background: none; }
+.photo .where { width: 100%; min-height: 64px; padding: 10px 14px; background: #fff; text-align: left; }
+.where span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.where u { text-underline-offset: 5px; }
+.where { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.where svg { color: var(--red); }
+
+/* Den: kde to bylo a mřížka fotek */
+.spot { background: #fff; border-radius: 4px; overflow: hidden; margin-bottom: 10px; }
+.spot .where { font-size: 1.5rem; font-weight: 700; line-height: 1.15; padding: 12px 14px 0; }
+.spot .date { padding: 4px 14px 0; }
+.spot .date:first-child { padding-top: 14px; }
+.date.red { color: var(--red); }
+.edit { display: block; width: 100%; min-height: 60px; padding: 8px 14px; background: none; text-align: left; font-weight: 600; text-decoration: underline; text-underline-offset: 5px; }
+.edit:has(span) { display: flex; gap: 12px; align-items: center; justify-content: space-between; text-decoration: none; border-top: 2px solid #dfe6ea; }
+.edit span { overflow-wrap: anywhere; min-width: 0; }
+
+/* Souhrn měsíce */
+.monthbtn { margin-bottom: 14px; }
+.month h1 { font-size: 1.5rem; line-height: 1.15; padding: 14px 14px 0; }
+.month .sum { display: flex; flex-wrap: wrap; gap: 4px 22px; padding: 8px 14px 0; font-size: 1.15rem; font-weight: 700; }
+.month .hint { padding: 8px 14px 12px; }
+.month ul { list-style: none; margin: 4px 0 0; padding: 0; }
+.month li { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 12px 14px; border-top: 2px solid #dfe6ea; }
+.month li span { min-width: 0; overflow-wrap: anywhere; }
+.month li strong { display: block; font-size: 1.2rem; }
+.month li b { white-space: nowrap; }
+.count { position: absolute; transform: translate(-50%, -50%); min-width: 46px; height: 46px; padding: 0 8px; display: grid; place-items: center; background: var(--red); color: #fff; border: 3px solid #fff; border-radius: 23px; line-height: 1; }
+
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.grid button { padding: 0; background: var(--edge); border-radius: 4px; overflow: hidden; aspect-ratio: 1; scroll-margin: 100px 0 190px; }
+.grid.odd button:first-child { grid-column: 1 / -1; aspect-ratio: 3 / 2; }
+.grid img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 35%; }
+
+.map { position: relative; overflow: hidden; height: 200px; background: #dfe6ea; }
+.map img { position: absolute; width: 256px; height: 256px; max-width: none; }
+.map .pin { position: absolute; width: 44px; height: 44px; transform: translate(-50%, -90%); color: #fff; fill: var(--red); stroke-width: 1.6; }
+.map small { position: absolute; right: 0; bottom: 0; background: #fff; padding: 2px 6px; font-size: 12px; }
+.map a { color: inherit; }
+
+/* Moje dny */
+.monthname { color: #fff; font-size: 1.45rem; font-weight: 700; margin: 26px 0 12px; }
+.monthname:first-child { margin-top: 4px; }
+.day { display: block; width: 100%; padding: 0; background: #fff; text-align: left; border-radius: 4px; overflow: hidden; margin-bottom: 20px; }
+.day img { display: block; width: 100%; height: 210px; object-fit: cover; background: var(--edge); }
+.day .line { display: flex; align-items: center; gap: 16px; padding: 10px 16px 12px; }
+.day .number { font: 400 3.200rem/1 Cislice, serif; min-width: 1.35em; text-align: center; }
+.day .weekday { display: block; font-size: 1.2rem; font-weight: 700; line-height: 1.2; }
+.day .place { display: block; line-height: 1.25; }
+
+/* Dole: co můžu udělat */
+#bottom { position: sticky; bottom: 0; z-index: 2; }
+#dock { background: var(--ink); padding: 10px 10px calc(10px + env(safe-area-inset-bottom)); display: grid; gap: 10px; }
+#dock:empty { display: none; }
+.btn { display: flex; align-items: center; justify-content: center; gap: 14px; width: 100%; min-height: 72px; padding: 8px 14px; border-radius: 14px; font-weight: 700; font-size: 1.15rem; line-height: 1.15; }
+.btn:active { transform: scale(.98); }
+.add { background: var(--yellow); }
+.plain { background: #fff; }
+.quiet { background: transparent; text-decoration: underline; text-underline-offset: 5px; }
+.btn[disabled] { opacity: .6; }
+
+dialog { border: 0; width: 100%; max-width: 560px; margin: auto auto 0; padding: 18px 14px calc(14px + env(safe-area-inset-bottom)); background: #dfe6ea; border-radius: 20px 20px 0 0; }
+dialog[open] { display: grid; gap: 14px; }
+dialog::backdrop { background: rgb(22 32 43 / .75); }
+dialog .btn { min-height: 86px; font-size: 1.25rem; }
+
+/* Nahoře, aby ho nezakryla klávesnice */
+#place { margin: 0 auto auto; padding-top: calc(18px + env(safe-area-inset-top)); border-radius: 0 0 20px 20px; }
+#place form { display: grid; gap: 14px; }
+#place label { font-size: 1.5rem; font-weight: 700; }
+#place input { width: 100%; min-height: 76px; padding: 8px 16px; font: 600 1.3rem Text, sans-serif; color: var(--ink); background: #fff; border: 3px solid var(--ink); border-radius: 14px; }
+#place .btn { min-height: 72px; }
+
+#message:empty { display: none; }
+#message { background: #fff; border-top: 6px solid var(--yellow); padding: 12px 14px; font-weight: 600; display: grid; gap: 10px; }
+#message:has(+ #dock:empty), #message:has(+ #dock[hidden]) { padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+#message .btn { background: var(--ink); color: #fff; min-height: 64px; }
+
+@media (prefers-reduced-motion: reduce) { .btn:active { transform: none; } }
